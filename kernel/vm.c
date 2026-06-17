@@ -454,6 +454,8 @@ copyinstr(pagetable_t pagetable, char *dst, uint64 srcva, uint64 max)
 uint64
 vmfault(pagetable_t pagetable, uint64 va, int read)
 {
+  if (va < PGSIZE)
+    return 0;
   uint64 mem;
   struct proc *p = myproc();
 

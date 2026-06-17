@@ -68,10 +68,16 @@ usertrap(void)
     syscall();
   } else if ((which_dev = devintr()) != 0) {
     // ok
-  } else if ((r_scause() == 15 || r_scause() == 13) &&
-             vmfault(p->pagetable, r_stval(), (r_scause() == 13) ? 1 : 0) !=
-               0) {
-    // page fault on lazily-allocated page
+  } else if (r_scause() == 15 || r_scause() == 13) {
+    uint64 stval = r_stval();
+    if (stval < PGSIZE) {
+      printk("pid %d %s: null pointer dereference\n", p->pid, p->name);
+      setkilled(p);
+    } else if (vmfault(p->pagetable, stval, (r_scause() == 13) ? 1 : 0) == 0) {
+      printk("usertrap(): unexpected scause 0x%lx pid=%d\n", r_scause(), p->pid);
+      printk("            sepc=0x%lx stval=0x%lx\n", r_sepc(), stval);
+      setkilled(p);
+    }
   } else {
     printk("usertrap(): unexpected scause 0x%lx pid=%d\n", r_scause(), p->pid);
     printk("            sepc=0x%lx stval=0x%lx\n", r_sepc(), r_stval());
